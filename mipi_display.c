@@ -39,6 +39,7 @@ SPDX-License-Identifier: MIT
 #include <hardware/clocks.h>
 #include <hardware/dma.h>
 #include <hardware/gpio.h>
+#include <hardware/pwm.h>
 #include <hardware/spi.h>
 #include <pico/time.h>
 
@@ -192,6 +193,86 @@ static void mipi_display_set_address_xy(uint16_t x1, uint16_t y1) {
     mipi_display_write_command(MIPI_DCS_WRITE_MEMORY_START);
 }
 
+#if MIPI_DISPLAY_GC9A01
+static const struct {
+    uint8_t command;
+    uint8_t length;
+    uint8_t data[12];
+} gc9a01_init[] = {
+    {0xEF, 0, {0}},
+    {0xEB, 1, {0x14}},
+    {0xFE, 0, {0}},
+    {0xEF, 0, {0}},
+    {0xEB, 1, {0x14}},
+    {0x84, 1, {0x40}},
+    {0x85, 1, {0xFF}},
+    {0x86, 1, {0xFF}},
+    {0x87, 1, {0xFF}},
+    {0x88, 1, {0x0A}},
+    {0x89, 1, {0x21}},
+    {0x8A, 1, {0x00}},
+    {0x8B, 1, {0x80}},
+    {0x8C, 1, {0x01}},
+    {0x8D, 1, {0x01}},
+    {0x8E, 1, {0xFF}},
+    {0x8F, 1, {0xFF}},
+    {0xB6, 2, {0x00, 0x20}},
+    {0x3A, 1, {0x05}},
+    {0x90, 4, {0x08, 0x08, 0x08, 0x08}},
+    {0xBD, 1, {0x06}},
+    {0xBC, 1, {0x00}},
+    {0xFF, 3, {0x60, 0x01, 0x04}},
+    {0xC3, 1, {0x13}},
+    {0xC4, 1, {0x13}},
+    {0xC9, 1, {0x22}},
+    {0xBE, 1, {0x11}},
+    {0xE1, 2, {0x10, 0x0E}},
+    {0xDF, 3, {0x21, 0x0C, 0x02}},
+    {0xF0, 6, {0x45, 0x09, 0x08, 0x08, 0x26, 0x2A}},
+    {0xF1, 6, {0x43, 0x70, 0x72, 0x36, 0x37, 0x6F}},
+    {0xF2, 6, {0x45, 0x09, 0x08, 0x08, 0x26, 0x2A}},
+    {0xF3, 6, {0x43, 0x70, 0x72, 0x36, 0x37, 0x6F}},
+    {0xED, 2, {0x1B, 0x0B}},
+    {0xAE, 1, {0x77}},
+    {0xCD, 1, {0x63}},
+    {0x70, 9, {0x07, 0x07, 0x04, 0x0E, 0x0F, 0x09, 0x07, 0x08, 0x03}},
+    {0xE8, 1, {0x34}},
+    {0x62, 12, {0x18, 0x0D, 0x71, 0xED, 0x70, 0x70, 0x18, 0x0F, 0x71, 0xEF, 0x70, 0x70}},
+    {0x63, 12, {0x18, 0x11, 0x71, 0xF1, 0x70, 0x70, 0x18, 0x13, 0x71, 0xF3, 0x70, 0x70}},
+    {0x64, 7, {0x28, 0x29, 0xF1, 0x01, 0xF1, 0x00, 0x07}},
+    {0x66, 10, {0x3C, 0x00, 0xCD, 0x67, 0x45, 0x45, 0x10, 0x00, 0x00, 0x00}},
+    {0x67, 10, {0x00, 0x3C, 0x00, 0x00, 0x00, 0x01, 0x54, 0x10, 0x32, 0x98}},
+    {0x74, 7, {0x10, 0x85, 0x80, 0x00, 0x00, 0x4E, 0x00}},
+    {0x98, 2, {0x3E, 0x07}},
+    {0x35, 0, {0}},
+};
+
+static void mipi_display_gc9a01_init(void) {
+    hagl_hal_debug("%s\n", "GC9A01A init.");
+
+    for (size_t i = 0; i < sizeof(gc9a01_init) / sizeof(gc9a01_init[0]); i++) {
+        if (MIPI_DCS_SET_PIXEL_FORMAT == gc9a01_init[i].command) {
+            mipi_display_write_command(MIPI_DCS_SET_ADDRESS_MODE);
+            mipi_display_write_data(&(uint8_t){MIPI_DISPLAY_ADDRESS_MODE}, 1);
+        }
+        mipi_display_write_command(gc9a01_init[i].command);
+        mipi_display_write_data(gc9a01_init[i].data, gc9a01_init[i].length);
+    }
+
+#if MIPI_DISPLAY_INVERT
+    mipi_display_write_command(MIPI_DCS_ENTER_INVERT_MODE);
+#else
+    mipi_display_write_command(MIPI_DCS_EXIT_INVERT_MODE);
+#endif /* MIPI_DISPLAY_INVERT */
+
+    mipi_display_write_command(MIPI_DCS_EXIT_SLEEP_MODE);
+    sleep_ms(120);
+
+    mipi_display_write_command(MIPI_DCS_SET_DISPLAY_ON);
+    sleep_ms(20);
+}
+#endif /* MIPI_DISPLAY_GC9A01 */
+
 static void mipi_display_spi_master_init() {
     hagl_hal_debug("%s\n", "Initialising SPI.");
 
@@ -223,6 +304,25 @@ static void mipi_display_spi_master_init() {
     hagl_hal_debug("clk_sys %d.\n", sys);
 }
 
+void mipi_display_backlight_on(void) {
+    if (MIPI_DISPLAY_PIN_BL <= 0) {
+        return;
+    }
+
+#if MIPI_DISPLAY_PIN_BL == 25
+    gpio_set_function(MIPI_DISPLAY_PIN_BL, GPIO_FUNC_PWM);
+    uint slice = pwm_gpio_to_slice_num(MIPI_DISPLAY_PIN_BL);
+    pwm_set_wrap(slice, 100);
+    pwm_set_clkdiv(slice, 50);
+    pwm_set_gpio_level(MIPI_DISPLAY_PIN_BL, 100);
+    pwm_set_enabled(slice, true);
+#else
+    gpio_set_function(MIPI_DISPLAY_PIN_BL, GPIO_FUNC_SIO);
+    gpio_set_dir(MIPI_DISPLAY_PIN_BL, GPIO_OUT);
+    gpio_put(MIPI_DISPLAY_PIN_BL, 1);
+#endif
+}
+
 void mipi_display_init() {
 #ifdef HAGL_HAL_USE_SINGLE_BUFFER
     hagl_hal_debug("%s\n", "Initialising single buffered display.");
@@ -252,6 +352,9 @@ void mipi_display_init() {
     }
 
     /* Send minimal init commands. */
+#if MIPI_DISPLAY_GC9A01
+    mipi_display_gc9a01_init();
+#else
     mipi_display_write_command(MIPI_DCS_SOFT_RESET);
     sleep_ms(200);
 
@@ -279,13 +382,9 @@ void mipi_display_init() {
 
     mipi_display_write_command(MIPI_DCS_SET_DISPLAY_ON);
     sleep_ms(200);
+#endif /* MIPI_DISPLAY_GC9A01 */
 
-    /* Enable backlight */
-    if (MIPI_DISPLAY_PIN_BL > 0) {
-        gpio_set_function(MIPI_DISPLAY_PIN_BL, GPIO_FUNC_SIO);
-        gpio_set_dir(MIPI_DISPLAY_PIN_BL, GPIO_OUT);
-        gpio_put(MIPI_DISPLAY_PIN_BL, 1);
-    }
+    mipi_display_backlight_on();
 
     /* Enable power */
     if (MIPI_DISPLAY_PIN_POWER > 0) {

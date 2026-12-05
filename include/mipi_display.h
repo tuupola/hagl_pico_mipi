@@ -43,7 +43,8 @@ extern "C" {
 
 #include "hagl_hal.h"
 
-void mipi_display_init();
+void mipi_display_init(void);
+void mipi_display_backlight_on(void);
 size_t mipi_display_write_xywh(
     uint16_t x1, uint16_t y1, uint16_t w, uint16_t h, uint8_t *buffer
 );
