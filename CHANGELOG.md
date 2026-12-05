@@ -12,6 +12,10 @@ This version adds support for HAGL 0.9.0.
 - Rename `hline` to `line_xyw`, `vline` to `line_xyh`, `blit` to `blit_xy` and `scale_blit` to `blit_xywh` ([#74](https://github.com/tuupola/hagl_pico_mipi/pull/74)). BC break!
 - Use unsigned width and height for blits ([#75](https://github.com/tuupola/hagl_pico_mipi/pull/75)).
 
+### Added
+
+- Possibility to use custom init sequences ([79](https://github.com/tuupola/hagl_pico_mipi/pull/79))
+
 ## [0.5.0](https://github.com/tuupola/hagl_pico_mipi/compare/0.4.0...0.5.0) - 2026-03-28
 
 ### Fixed
