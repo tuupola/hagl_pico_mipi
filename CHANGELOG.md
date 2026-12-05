@@ -15,6 +15,7 @@ This version adds support for HAGL 0.9.0.
 ### Added
 
 - Possibility to use custom init sequences ([79](https://github.com/tuupola/hagl_pico_mipi/pull/79))
+- Add config for Waveshare RP2040-LCD-1.28 (240x240 GC9A01A) ([#80](https://github.com/tuupola/hagl_pico_mipi/pull/80))
 
 ## [0.5.0](https://github.com/tuupola/hagl_pico_mipi/compare/0.4.0...0.5.0) - 2026-03-28
 
