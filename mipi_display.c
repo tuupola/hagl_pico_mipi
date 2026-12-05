@@ -47,6 +47,23 @@ SPDX-License-Identifier: MIT
 
 static int dma_channel;
 
+/* Minimal init commands. */
+static const mipi_display_command_t init_commands[] = {
+    {MIPI_DCS_SOFT_RESET, 0, {0}, 200},
+    {MIPI_DCS_SET_ADDRESS_MODE, 1, {MIPI_DISPLAY_ADDRESS_MODE}, 0},
+    {MIPI_DCS_SET_PIXEL_FORMAT, 1, {MIPI_DISPLAY_PIXEL_FORMAT}, 0},
+#if MIPI_DISPLAY_PIN_TE > 0
+    {MIPI_DCS_SET_TEAR_ON, 1, {MIPI_DCS_SET_TEAR_ON_VSYNC}, 0},
+#endif
+#if MIPI_DISPLAY_INVERT
+    {MIPI_DCS_ENTER_INVERT_MODE, 0, {0}, 0},
+#else
+    {MIPI_DCS_EXIT_INVERT_MODE, 0, {0}, 0},
+#endif
+    {MIPI_DCS_EXIT_SLEEP_MODE, 0, {0}, 200},
+    {MIPI_DCS_SET_DISPLAY_ON, 0, {0}, 200},
+};
+
 static inline uint16_t htons(uint16_t i) {
     __asm("rev16 %0, %0" : "+l"(i) : :);
     return i;
@@ -252,33 +269,17 @@ void mipi_display_init() {
     }
 
     /* Send minimal init commands. */
-    mipi_display_write_command(MIPI_DCS_SOFT_RESET);
-    sleep_ms(200);
-
-    mipi_display_write_command(MIPI_DCS_SET_ADDRESS_MODE);
-    mipi_display_write_data(&(uint8_t){MIPI_DISPLAY_ADDRESS_MODE}, 1);
-
-    mipi_display_write_command(MIPI_DCS_SET_PIXEL_FORMAT);
-    mipi_display_write_data(&(uint8_t){MIPI_DISPLAY_PIXEL_FORMAT}, 1);
+    for (size_t i = 0; i < sizeof(init_commands) / sizeof(init_commands[0]); ++i) {
+        mipi_display_write_command(init_commands[i].command);
+        mipi_display_write_data(init_commands[i].data, init_commands[i].length);
+        if (init_commands[i].delay_ms) {
+            sleep_ms(init_commands[i].delay_ms);
+        }
+    }
 
 #if MIPI_DISPLAY_PIN_TE > 0
-    mipi_display_write_command(MIPI_DCS_SET_TEAR_ON);
-    mipi_display_write_data(&(uint8_t){MIPI_DCS_SET_TEAR_ON_VSYNC}, 1);
-    hagl_hal_debug("Enable vsync notification on pin %d\n", MIPI_DISPLAY_PIN_TE);
+    hagl_hal_debug("Enabled vsync notification on pin %d\n", MIPI_DISPLAY_PIN_TE);
 #endif /* MIPI_DISPLAY_PIN_TE > 0 */
-
-#if MIPI_DISPLAY_INVERT
-    mipi_display_write_command(MIPI_DCS_ENTER_INVERT_MODE);
-    hagl_hal_debug("%s\n", "Inverting display.");
-#else
-    mipi_display_write_command(MIPI_DCS_EXIT_INVERT_MODE);
-#endif /* MIPI_DISPLAY_INVERT */
-
-    mipi_display_write_command(MIPI_DCS_EXIT_SLEEP_MODE);
-    sleep_ms(200);
-
-    mipi_display_write_command(MIPI_DCS_SET_DISPLAY_ON);
-    sleep_ms(200);
 
     /* Enable backlight */
     if (MIPI_DISPLAY_PIN_BL > 0) {
