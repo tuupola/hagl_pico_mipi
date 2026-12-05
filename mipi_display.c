@@ -47,7 +47,9 @@ SPDX-License-Identifier: MIT
 
 static int dma_channel;
 
-/* Minimal init commands. */
+#ifdef MIPI_DISPLAY_INIT_HEADER
+#include MIPI_DISPLAY_INIT_HEADER
+#else
 static const mipi_display_command_t init_commands[] = {
     {MIPI_DCS_SOFT_RESET, 0, {0}, 200},
     {MIPI_DCS_SET_ADDRESS_MODE, 1, {MIPI_DISPLAY_ADDRESS_MODE}, 0},
@@ -63,6 +65,7 @@ static const mipi_display_command_t init_commands[] = {
     {MIPI_DCS_EXIT_SLEEP_MODE, 0, {0}, 200},
     {MIPI_DCS_SET_DISPLAY_ON, 0, {0}, 200},
 };
+#endif
 
 static inline uint16_t htons(uint16_t i) {
     __asm("rev16 %0, %0" : "+l"(i) : :);
