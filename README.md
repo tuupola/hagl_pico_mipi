@@ -1,6 +1,6 @@
 # MIPI DCS HAL for HAGL Graphics Library
 
-HAL for HAGL graphics library for display drivers supporting the [MIPI Display Command Set](https://www.mipi.org/specifications/display-command-set) standard. This covers most displays currently used by hobbyists. Tested with ST7735S, ST7789, ST7789V ST7789VW, ILI9341 and ILI9163. There is ready made [config files](https://github.com/tuupola/hagl_pico_mipi/tree/master/cmake) for popular displays.
+HAL for HAGL graphics library for display drivers supporting the [MIPI Display Command Set](https://www.mipi.org/specifications/display-command-set) standard. This covers most displays currently used by hobbyists. Tested with ST7735S, ST7789, ST7789V ST7789VW, ILI9341, ILI9163 and GC9A01A. There is ready made [config files](https://github.com/tuupola/hagl_pico_mipi/tree/master/cmake) for popular displays.
 
 [![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 
@@ -44,7 +44,6 @@ target_compile_definitions(firmware PRIVATE
 ```
 
 Alternatively you can also use triple buffering. This is the fastest and will not have screen tearing with DMA. Downside is that it uses lot of memory.
-
 
 ```
 target_compile_definitions(firmware PRIVATE
@@ -180,26 +179,26 @@ target_compile_definitions(firmware PRIVATE
 
 Below testing was done with Waveshare [RP2040-LCD-0.96](https://www.waveshare.com/wiki/RP2040-LCD-0.96). Buffered refresh rate was set to 30 frames per second. Number represents operations per seconds ie. bigger number is better.
 
-|                               | Single | Double    | Double DMA | Triple DMA |
-|-------------------------------|--------|-----------|------------|------------|
-| hagl_put_pixel()              | 186326 |    337673 |     481708 |     481702 |
-| hagl_draw_line()              |   4990 |     27100 |      38652 |      38609 |
-| hagl_draw_vline()             |  62356 |     71148 |     101373 |     101369 |
-| hagl_draw_hline()             |  67192 |    199311 |     283852 |     283853 |
-| hagl_draw_circle()            |   1376 |      7286 |      10389 |      10390 |
-| hagl_fill_circle()            |    757 |      3534 |       5051 |       5053 |
-| hagl_draw_ellipse()           |   1463 |      7295 |      10395 |      10394 |
-| hagl_fill_ellipse()           |    721 |      3214 |       4587 |       4589 |
-| hagl_draw_triangle()          |   2430 |     12614 |      18014 |      18016 |
-| hagl_fill_triangle()          |   2683 |      6533 |       9308 |       9311 |
-| hagl_draw_rectangle()         |  20303 |     38168 |      54382 |      54380 |
-| hagl_fill_rectangle()         |   2825 |     15102 |      21505 |      21502 |
-| hagl_draw_rounded_rectangle() |   4429 |     20751 |      29599 |      29600 |
-| hagl_fill_rounded_rectangle() |   2245 |     10517 |      14964 |      14960 |
-| hagl_draw_polygon()           |   2001 |      9810 |      14011 |      14007 |
-| hagl_fill_polygon()           |   1848 |      4530 |       6471 |       6470 |
-| hagl_put_char()               |   5707 |     21887 |      31226 |      31230 |
-| hagl_put_text()               |    375 |           |            |       2228 |
+|                               | Single | Double | Double DMA | Triple DMA |
+| ----------------------------- | ------ | ------ | ---------- | ---------- |
+| hagl_put_pixel()              | 186326 | 337673 | 481708     | 481702     |
+| hagl_draw_line()              | 4990   | 27100  | 38652      | 38609      |
+| hagl_draw_vline()             | 62356  | 71148  | 101373     | 101369     |
+| hagl_draw_hline()             | 67192  | 199311 | 283852     | 283853     |
+| hagl_draw_circle()            | 1376   | 7286   | 10389      | 10390      |
+| hagl_fill_circle()            | 757    | 3534   | 5051       | 5053       |
+| hagl_draw_ellipse()           | 1463   | 7295   | 10395      | 10394      |
+| hagl_fill_ellipse()           | 721    | 3214   | 4587       | 4589       |
+| hagl_draw_triangle()          | 2430   | 12614  | 18014      | 18016      |
+| hagl_fill_triangle()          | 2683   | 6533   | 9308       | 9311       |
+| hagl_draw_rectangle()         | 20303  | 38168  | 54382      | 54380      |
+| hagl_fill_rectangle()         | 2825   | 15102  | 21505      | 21502      |
+| hagl_draw_rounded_rectangle() | 4429   | 20751  | 29599      | 29600      |
+| hagl_fill_rounded_rectangle() | 2245   | 10517  | 14964      | 14960      |
+| hagl_draw_polygon()           | 2001   | 9810   | 14011      | 14007      |
+| hagl_fill_polygon()           | 1848   | 4530   | 6471       | 6470       |
+| hagl_put_char()               | 5707   | 21887  | 31226      | 31230      |
+| hagl_put_text()               | 375    |        |            | 2228       |
 
 ## License
 
