@@ -51,6 +51,9 @@ typedef struct {
 } mipi_display_command_t;
 
 void mipi_display_init();
+void mipi_display_write_start_xywh(uint16_t x, uint16_t y, uint16_t w, uint16_t h);
+size_t mipi_display_write_continue(uint8_t *buffer, size_t length);
+void mipi_display_write_end(void);
 size_t mipi_display_write_xywh(
     uint16_t x1, uint16_t y1, uint16_t w, uint16_t h, uint8_t *buffer
 );
