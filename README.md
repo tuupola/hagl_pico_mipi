@@ -6,7 +6,7 @@ HAL for HAGL graphics library for display drivers supporting the [MIPI Display C
 
 ## Usage
 
-To use with a Raspberry Pi Pico SDK project you include this HAL and the [HAGL graphics library](https://github.com/tuupola/hagl) itself. For example applications see [Old School Demo Effects](https://github.com/tuupola/pico_effects) and [Graphics Speed Tests](https://github.com/tuupola/pico_effects). If in a hurry check a [video instead](https://vimeo.com/510236080).
+To use with a Raspberry Pi Pico SDK project you include this HAL and the [HAGL graphics library](https://github.com/tuupola/hagl) itself. For example applications see [Old School Demo Effects](https://github.com/tuupola/pico_effects) and [Graphics Speed Tests](https://github.com/tuupola/pico_gfx). If in a hurry check a [video instead](https://vimeo.com/510236080).
 
 ```
 $ mkdir external
@@ -177,7 +177,7 @@ target_compile_definitions(firmware PRIVATE
 
 ## Speed
 
-Below testing was done with Waveshare [RP2040-LCD-0.96](https://www.waveshare.com/wiki/RP2040-LCD-0.96). Buffered refresh rate was set to 30 frames per second. Number represents operations per seconds ie. bigger number is better.
+Below testing was done with Waveshare [RP2040-GEEK (240x135 ST7789VW)](https://www.waveshare.com/wiki/RP2040-GEEK). Buffered refresh rate was set to 30 frames per second. Number represents operations per seconds ie. bigger number is better.
 
 |                               | Single | Double | Double DMA | Triple DMA |
 | ----------------------------- | ------ | ------ | ---------- | ---------- |
