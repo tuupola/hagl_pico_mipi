@@ -72,6 +72,12 @@ static inline uint16_t htons(uint16_t i) {
     return i;
 }
 
+static inline void mipi_display_spi_wait_idle(void) {
+    while (spi_get_hw(MIPI_DISPLAY_SPI_PORT)->sr & SPI_SSPSR_BSY_BITS) {
+    }
+    spi_get_hw(MIPI_DISPLAY_SPI_PORT)->icr = SPI_SSPICR_RORIC_BITS;
+}
+
 static void mipi_display_write_command(const uint8_t command) {
     /* Set DC low to denote incoming command. */
     gpio_put(MIPI_DISPLAY_PIN_DC, 0);
@@ -105,28 +111,10 @@ static void mipi_display_write_data(const uint8_t *data, size_t length) {
     }
 
     /* Wait for shifting to finish. */
-    while (spi_get_hw(MIPI_DISPLAY_SPI_PORT)->sr & SPI_SSPSR_BSY_BITS) {
-    };
-    spi_get_hw(MIPI_DISPLAY_SPI_PORT)->icr = SPI_SSPICR_RORIC_BITS;
+    mipi_display_spi_wait_idle();
 
     /* Set CS high to ignore any traffic on SPI bus. */
     gpio_put(MIPI_DISPLAY_PIN_CS, 1);
-}
-
-static void mipi_display_write_data_dma(const uint8_t *buffer, size_t length) {
-    if (0 == length) {
-        return;
-    };
-
-    /* Set DC high to denote incoming data. */
-    gpio_put(MIPI_DISPLAY_PIN_DC, 1);
-
-    /* Set CS low to reserve the SPI bus. */
-    gpio_put(MIPI_DISPLAY_PIN_CS, 0);
-
-    dma_channel_wait_for_finish_blocking(dma_channel);
-    dma_channel_set_trans_count(dma_channel, length, false);
-    dma_channel_set_read_addr(dma_channel, buffer, true);
 }
 
 static void mipi_display_dma_init() {
@@ -344,9 +332,7 @@ mipi_display_fill_xywh(uint16_t x1, uint16_t y1, uint16_t w, uint16_t h, void *_
     }
 
     /* Wait for shifting to finish. */
-    while (spi_get_hw(MIPI_DISPLAY_SPI_PORT)->sr & SPI_SSPSR_BSY_BITS) {
-    };
-    spi_get_hw(MIPI_DISPLAY_SPI_PORT)->icr = SPI_SSPICR_RORIC_BITS;
+    mipi_display_spi_wait_idle();
 
     spi_set_format(MIPI_DISPLAY_SPI_PORT, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
 
@@ -356,32 +342,75 @@ mipi_display_fill_xywh(uint16_t x1, uint16_t y1, uint16_t w, uint16_t h, void *_
     return size;
 }
 
+void mipi_display_write_start_xywh(uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
+    int32_t x2, y2;
+
+    if (0 == w || 0 == h) {
+        return;
+    }
+
+#if defined(HAGL_HAS_HAL_BACK_BUFFER) && defined(HAGL_HAL_USE_DMA)
+    dma_channel_wait_for_finish_blocking(dma_channel);
+#endif
+    x2 = x + w - 1;
+    y2 = y + h - 1;
+
+    mipi_display_spi_wait_idle();
+    mipi_display_set_address_xyxy(x, y, x2, y2);
+}
+
+size_t mipi_display_write_continue(uint8_t *buffer, size_t length) {
+    if (0 == length) {
+        return 0;
+    }
+
+    /* Set DC high to denote incoming data. */
+    gpio_put(MIPI_DISPLAY_PIN_DC, 1);
+    /* Set CS low to reserve the SPI bus. */
+    gpio_put(MIPI_DISPLAY_PIN_CS, 0);
+
+#if defined(HAGL_HAS_HAL_BACK_BUFFER) && defined(HAGL_HAL_USE_DMA)
+    /* Wait for previous DMA write to finish and make a new write. */
+    dma_channel_wait_for_finish_blocking(dma_channel);
+    dma_channel_set_trans_count(dma_channel, length, false);
+    dma_channel_set_read_addr(dma_channel, buffer, true);
+#else
+    for (size_t i = 0; i < length; ++i) {
+        while (!spi_is_writable(MIPI_DISPLAY_SPI_PORT)) {
+        };
+        spi_get_hw(MIPI_DISPLAY_SPI_PORT)->dr = (uint32_t)buffer[i];
+    }
+#endif
+    return length;
+}
+
+void mipi_display_write_end(void) {
+#if defined(HAGL_HAS_HAL_BACK_BUFFER) && defined(HAGL_HAL_USE_DMA)
+    dma_channel_wait_for_finish_blocking(dma_channel);
+#endif
+    mipi_display_spi_wait_idle();
+    /* Set CS high to ignore any traffic on SPI bus. */
+    gpio_put(MIPI_DISPLAY_PIN_CS, 1);
+}
+
 size_t mipi_display_write_xywh(
     uint16_t x1, uint16_t y1, uint16_t w, uint16_t h, uint8_t *buffer
 ) {
+    size_t length;
+
     if (0 == w || 0 == h) {
         return 0;
     }
 
-    int32_t x2 = x1 + w - 1;
-    int32_t y2 = y1 + h - 1;
-    uint32_t size = w * h;
+    length = w * h * MIPI_DISPLAY_DEPTH / 8;
 
-#ifdef HAGL_HAL_USE_SINGLE_BUFFER
-    mipi_display_set_address_xyxy(x1, y1, x2, y2);
-    mipi_display_write_data(buffer, size * MIPI_DISPLAY_DEPTH / 8);
-#endif /* HAGL_HAL_SINGLE_BUFFER */
+    mipi_display_write_start_xywh(x1, y1, w, h);
+    mipi_display_write_continue(buffer, length);
+#if !defined(HAGL_HAS_HAL_BACK_BUFFER) || !defined(HAGL_HAL_USE_DMA)
+    mipi_display_write_end();
+#endif
 
-#ifdef HAGL_HAS_HAL_BACK_BUFFER
-    mipi_display_set_address_xyxy(x1, y1, x2, y2);
-#ifdef HAGL_HAL_USE_DMA
-    mipi_display_write_data_dma(buffer, size * MIPI_DISPLAY_DEPTH / 8);
-#else
-    mipi_display_write_data(buffer, size * MIPI_DISPLAY_DEPTH / 8);
-#endif /* HAGL_HAL_USE_DMA */
-#endif /* HAGL_HAS_HAL_BACK_BUFFER */
-    /* This should also include the bytes for writing the commands. */
-    return size * MIPI_DISPLAY_DEPTH / 8;
+    return length;
 }
 
 size_t mipi_display_write_xy(uint16_t x1, uint16_t y1, uint8_t *buffer) {
